@@ -1,30 +1,32 @@
 # TechRevive 2027 | Sales & Website Analytics
 
-**Status: In progress**  
-**Dataset: Simulated 2027 activity using TechRevive catalog references**
+**In progress · PostgreSQL and Power BI · 500 simulated orders · 15 SQL scripts**
 
-An ecommerce analytics portfolio project exploring sales, product performance, and website conversion for a controller repair, upgrade, and refurbishment business. The project is being developed in Power BI, with space to add SQL queries and documented findings as the analysis progresses.
+[**Open the five-page report (PDF)**](power-bi/techrevive-2027.pdf) · [Browse the SQL](sql/) · [Explore the dataset](data/source/README.md)
 
-## Power BI report: overall business performance
+How often do customers come back for a second purchase, and what do they buy when they return? In this simulated year, **105 of 343 customers (30.61%)** placed at least two orders. Of those 105, **76 switched categories** on their second order. The matrix on page 5 shows which categories they moved between.
 
-[**View or download the one-page report (PDF)**](power-bi/overall-business-performance.pdf)
+The orders and web traffic are fictional. The project uses catalog references from TechRevive, a controller repair, upgrade and refurbishment business. The results describe a practice scenario and do not predict sales.
 
-[![Overall Business Performance report showing sales, orders, average order value, monthly trends, and sales-change highlights for the synthetic 2027 scenario](images/overall-business-performance.png)](power-bi/overall-business-performance.pdf)
+[![Customer Purchase Behavior in Power BI showing repeat customers, purchase frequency, days to a second order and changes in purchase category](images/05-customer-purchase-behavior.png)](power-bi/techrevive-2027.pdf)
 
-Built in Power BI Desktop and exported as a static PDF. The report covers annual net sales, order count, average order value, monthly sales and orders, month-over-month sales change, and comparisons between all orders and core business.
+## Power BI report
 
-**Core business** excludes whole orders whose `primary_category` is `Premium` or `Masterpiece`. The stacked sales chart separates core sales from those limited-release orders. Net sales uses order subtotals in USD and excludes taxes, shipping, fees, and costs.
+I started with monthly sales and order volume, then used individual order lines to explore product choices. For the customer page I grouped orders by customer and paired each first purchase with the next one. I kept the earlier page layouts so the report shows how my analysis and design developed.
 
-All results describe the fictional 2027 practice scenario, not actual TechRevive performance or a forecast.
+| Page preview | Business question | SQL scripts |
+| --- | --- | --- |
+| [1. Overall Business Performance](images/01-overall-business-performance.png) | How much did limited releases change average order value? | 01–05 |
+| [2. Product & Platform Performance](images/02-product-and-platform.png) | Which categories and platforms generated the most sales? | 06–08 |
+| [3. Repairs & Individual Upgrades](images/03-repairs-and-upgrades.png) | Which repair tiers and upgrades did customers choose? | 09–10 |
+| [4. Bundles & Upgrade Paths](images/04-bundles-and-upgrade-paths.png) | How did à la carte orders compare with bundles? | 11–12 |
+| [5. Customer Purchase Behavior](images/05-customer-purchase-behavior.png) | How long did customers take to return, and did they change categories? | 13–15 |
 
-## Business questions
+The PDF is a static export. The platform chart on page 2 covers **$79,076.84** in controller-related sales. On page 5 the orange slice represents **15 customers (4.4%)** who ordered four or more times. These labels are partly or fully hidden in the export.
 
-- How do sales and order volume vary across months?
-- How do Online Store and eBay sales compare?
-- Which products and services contribute the most sales?
-- How does website conversion vary over time, by device, and by traffic source?
+[Original one-page report](power-bi/overall-business-performance.pdf) · [Original overview image](images/overall-business-performance.png) · [Power BI theme](power-bi/TechRevive_Analytics_Theme.json)
 
-These are project questions, not conclusions about actual TechRevive performance.
+**Core business** excludes whole orders whose `primary_category` is `Premium` or `Masterpiece`. Average order value was $162.27 across all 500 orders and $96.23 for the remaining 408 core orders. Sales exclude taxes, shipping, fees and costs.
 
 ## Data and transparency
 
@@ -68,8 +70,6 @@ The first set of completed PostgreSQL queries is organized below. These files pr
 - Monthly growth is displayed as an integer percentage. The first month has no previous-month comparison. The original formula assumes the previous month's revenue is nonzero, and months without orders do not appear.
 - Unusually high or low months fall more than one population standard deviation above or below the mean of the monthly revenue values returned by the query. This is a descriptive rule for the simulated dataset, not proof of a real-world anomaly.
 
-This section documents the questions and query methods. Numerical findings and business recommendations are not added here.
-
 ## SQL analysis: product and service performance
 
 The second set of PostgreSQL analyses uses the item-level flat sales table. The original four-question file, `What sells the most.sql`, is split into four standalone files (09-12), so each business question has its own query block. Comments explain the source, filtering, grouping, counting, and sorting steps. The original calculations and filters are retained; file 12 only clarifies the output alias from `number_of_rows` to `number_of_orders`.
@@ -95,21 +95,40 @@ The second set of PostgreSQL analyses uses the item-level flat sales table. The 
 - Repair-tier popularity includes only repair services. Bundle-tier popularity uses the three original variant-title values: OUTBREAK, APEX PREDATOR, and PATIENT ZERO. It assumes those names identify bundles in this dataset.
 - Upgrade-path popularity compares `Individual upgrades` with `Upgrade bundle`; repair-service add-ons are excluded. The clarified output alias in file 12 does not change the calculation.
 
-This section documents the existing queries and their methods. Numerical findings and recommendations will be documented separately. All activity is simulated, not actual TechRevive performance or a forecast.
+## SQL analysis of customer purchase behavior
+
+The three scripts preserve the original calculations and inspection queries. Run the statements individually in PostgreSQL using the same two tables as the earlier analyses. Use an integer for `customer_order_number`, a date for `order_date` and MDY date interpretation for script 14.
+
+| Analysis | Method | Result in the simulated year |
+| --- | --- | --- |
+| [13. First and returning orders](sql/13_first_vs_returning_orders.sql) | Group item rows by customer type after excluding Mail-In Kits. | 343 first orders and 157 subsequent orders. |
+| [14. Days to second order](sql/14_days_to_second_order.sql) | Use conditional aggregation to find the first two order dates for each customer, then subtract them. | 105 customers returned, averaging 71.70 days between purchases. |
+| [15. First and second purchase categories](sql/15_first_vs_second_purchase.sql) | Join each first order to the same customer's second order. Calculate percentages within each starting category with a window function. | Of 36 repeat customers who started with a repair, 13 chose another repair (36.11%). |
+
+### Why the revenue totals differ
+
+Script 13 counts the one remaining primary item per order in this dataset. Page 5 uses full order subtotals. The difference is the revenue from 103 Mail-In Kits.
+
+| Purchase type | SQL 13 without kits | Mail-In Kits | Power BI with kits |
+| --- | ---: | ---: | ---: |
+| First | $55,477.74 | $1,299.35 | $56,777.09 |
+| Returning | $23,599.10 | $759.62 | $24,358.72 |
+| **Total** | **$79,076.84** | **$2,058.97** | **$81,135.81** |
+
+The 157 returning orders came from 105 customers. The repeat rate counts each customer once. Someone whose first purchase was in December had less time to come back before year-end than someone who ordered in January.
 
 ## Current progress
 
-- Version 2 practice data and its documentation are included.
-- The first Power BI overview is complete and available as a [one-page PDF](power-bi/overall-business-performance.pdf), with a preview above.
-- The first set of completed SQL queries is included in the [SQL analysis section](#sql-analysis-sales-overview). The editable Power BI (.pbix) file is not included.
-- The second set of SQL queries covers [product and service performance](#sql-analysis-product-and-service-performance). Further product analysis, sales-channel analysis, and website conversion remain in progress.
+- Five Power BI pages and 15 SQL scripts cover sales, product mix, service choices and customer behavior.
+- The repository includes the report exports and theme. The editable Power BI model stays local.
+- Website traffic and conversion are next, followed by a closer look at sales channels and limited releases.
 
 ## Repository layout
 
 ```text
 data/source/       Supplied version 2 data, documentation, and example reports
 sql/               SQL queries as they are completed
-power-bi/          Exported Power BI reports (PDF)
+power-bi/          Power BI report exports and theme
 images/            Report preview images
 ```
 
@@ -128,7 +147,7 @@ Costs, marketplace fees, taxes, and shipping are not modeled. The dataset suppor
 
 ## Working with the files
 
-Download or clone this repository and read `data/source/README.md` first. The flat sales CSV provides an accessible starting point for sales analysis. Website traffic is stored separately for conversion analysis. The detailed orders, items, and products files support relational modeling.
+Download or clone this repository and read the [dataset documentation](data/source/README.md) first. The flat sales CSV provides an accessible starting point for sales analysis. Website traffic is stored separately for conversion analysis. The detailed orders, items, and products files support relational modeling.
 
 Additional queries, report pages, and instructions for reproducing the analysis will be added as the project develops.
 
