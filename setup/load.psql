@@ -1,0 +1,9 @@
+-- Run with psql from the repository root. All five imports share a transaction.
+\set ON_ERROR_STOP on
+BEGIN;
+\copy techrevive_2027.orders_2027 FROM 'data/source/orders_2027.csv' WITH (FORMAT csv, HEADER true, ENCODING 'UTF8')
+\copy techrevive_2027.order_items_2027 FROM 'data/source/order_items_2027.csv' WITH (FORMAT csv, HEADER true, ENCODING 'UTF8')
+\copy techrevive_2027.sales_2027_flat FROM 'data/source/sales_2027_flat.csv' WITH (FORMAT csv, HEADER true, ENCODING 'UTF8')
+\copy techrevive_2027.website_sessions_2027 FROM 'data/source/website_sessions_2027.csv' WITH (FORMAT csv, HEADER true, ENCODING 'UTF8')
+\copy techrevive_2027.releases_2027 FROM 'data/source/releases_2027.csv' WITH (FORMAT csv, HEADER true, ENCODING 'UTF8')
+COMMIT;
